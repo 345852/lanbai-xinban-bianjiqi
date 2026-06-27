@@ -1,0 +1,6 @@
+.DS_Store
+*.pem
+*.key
+*私钥*
+*公钥*
+.tencent-dist/

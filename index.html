@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>V8编辑器 Demo</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"></div>
+          <div>
+            <div class="brand-title">V8编辑器</div>
+            <div class="brand-subtitle" id="projectMeta">Arcade Demo · 0.1</div>
+          </div>
+        </div>
+
+        <nav class="main-nav" aria-label="主导航">
+          <button class="nav-item active" data-page="scene">场景</button>
+          <button class="nav-item" data-page="logic">逻辑</button>
+          <button class="nav-item" data-page="terrain">地形</button>
+          <button class="nav-item" data-page="publishing">发布</button>
+          <button class="nav-item" data-page="marketplace">资源市场</button>
+        </nav>
+
+        <div class="top-actions">
+          <button class="ghost-btn" id="saveBtn" title="保存到浏览器">保存</button>
+          <button class="ghost-btn" id="resetBtn">设置</button>
+          <button class="success-btn" id="runBtn">试玩</button>
+          <button class="ghost-btn" id="exportBtn">导出</button>
+        </div>
+      </header>
+
+      <main class="workspace layout-classic" id="workspace">
+        <aside class="left-panel" data-dock-panel="hierarchy">
+          <section class="panel-section hierarchy-section">
+            <div class="section-head panel-handle" data-dock-handle="hierarchy" title="拖动停靠">
+              <div class="panel-title">
+                <span class="dock-grip" aria-hidden="true">⋮⋮</span>
+                <h2>层级</h2>
+              </div>
+              <button class="panel-add" id="addEntityBtn" title="添加对象">+</button>
+            </div>
+            <div class="asset-list" id="assetList"></div>
+          </section>
+          <section class="panel-section prompt-section">
+            <div class="section-head">
+              <h2>AI 快速生成</h2>
+            </div>
+            <div class="prompt-bar">
+              <span class="prompt-icon">✦</span>
+              <input
+                id="promptInput"
+                type="text"
+                value="做一个收集星星、躲避怪物、30秒通关的小游戏"
+                aria-label="输入小游戏需求"
+              />
+              <button class="primary-btn" id="generateBtn" title="根据描述生成演示">
+                <span>生成</span>
+              </button>
+            </div>
+          </section>
+        </aside>
+
+        <section class="stage-panel" data-dock-panel="stage">
+          <div class="resize-handle resize-handle-top" data-resize-edge="top" title="拖动调整上边缘"></div>
+          <div class="resize-handle resize-handle-right" data-resize-edge="right" title="拖动调整右边缘"></div>
+          <div class="resize-handle resize-handle-bottom" data-resize-edge="bottom" title="拖动调整下边缘"></div>
+          <div class="resize-handle resize-handle-left" data-resize-edge="left" title="拖动调整左边缘"></div>
+          <button class="stage-dock-title" data-dock-handle="stage" type="button" title="拖动停靠">
+            <span class="dock-grip" aria-hidden="true">⋮⋮</span>
+            <span>编辑器窗口</span>
+          </button>
+          <div class="stage-toolbar scene-tools">
+            <div class="segmented" role="tablist" aria-label="编辑模式">
+              <button class="segment active" data-mode="select" title="选择">▷</button>
+              <button class="segment" data-mode="place" title="放置">⌁</button>
+              <button class="segment" data-mode="erase" title="擦除">⊕</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="stageCanvas" width="960" height="640"></canvas>
+            <div class="stage-stats">
+              <span id="modeLabel">场景</span>
+              <span id="entityCount">0 个对象</span>
+              <span id="scoreRule">目标 0</span>
+              <span id="zoomLabel">缩放 100%</span>
+            </div>
+            <div class="run-overlay hidden" id="runOverlay">
+              <div class="run-card">
+                <div class="run-title" id="runTitle">试玩</div>
+                <div class="run-metrics">
+                  <span id="metricScore">分数 0</span>
+                  <span id="metricTime">时间 30</span>
+                  <span id="metricHp">生命 3</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="logic-wrap hidden" id="logicWrap" aria-label="逻辑编辑器">
+            <div class="logic-toolbar">
+              <div class="logic-toolbar-copy">
+                <strong>逻辑编辑器</strong>
+                <span>事件流 / 条件 / 动作</span>
+              </div>
+              <button class="mini-btn" id="addLogicNodeBtn">新增节点</button>
+            </div>
+            <div class="logic-board" id="logicBoard"></div>
+          </div>
+        </section>
+
+        <aside class="right-panel" data-dock-panel="inspector">
+          <div class="inspector-title panel-handle" data-dock-handle="inspector" title="拖动停靠">
+            <span class="dock-grip" aria-hidden="true">⋮⋮</span>
+            <span>检查器</span>
+          </div>
+          <section class="panel-section">
+            <div class="section-head">
+              <h2 id="inspectorSectionTitle">变换</h2>
+              <button class="mini-btn danger" id="deleteBtn">删除</button>
+            </div>
+            <div class="inspector" id="inspector"></div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-head">
+              <h2>游戏规则</h2>
+              <span class="status-pill" id="difficultyPill">普通</span>
+            </div>
+            <div class="rules-grid">
+              <label class="field">
+                <span>目标</span>
+                <input id="goalInput" type="number" min="1" max="20" />
+              </label>
+              <label class="field">
+                <span>时间</span>
+                <input id="timeInput" type="number" min="10" max="180" />
+              </label>
+              <label class="field">
+                <span>生命</span>
+                <input id="hpInput" type="number" min="1" max="10" />
+              </label>
+              <label class="field">
+                <span>难度</span>
+                <select id="difficultyInput">
+                  <option value="easy">简单</option>
+                  <option value="normal">普通</option>
+                  <option value="hard">困难</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="panel-section grow">
+            <div class="section-head">
+              <h2 id="eventsSectionTitle">角色脚本</h2>
+              <button class="mini-btn" id="addRuleBtn">新增</button>
+            </div>
+            <div class="event-list" id="eventList"></div>
+            <pre class="code-preview" id="codePreview"></pre>
+          </section>
+        </aside>
+
+        <section class="asset-dock" data-dock-panel="assets">
+          <div class="asset-dock-head">
+            <div class="section-head asset-dock-title" data-dock-handle="assets" title="拖动停靠">
+              <div class="panel-title">
+                <span class="dock-grip" aria-hidden="true">⋮⋮</span>
+                <h2>项目资源</h2>
+              </div>
+              <span><span id="templateCount">4</span> 个模板</span>
+            </div>
+            <div class="asset-tabs" aria-label="资源类型">
+              <button class="active">模型</button>
+              <button>贴图</button>
+              <button>预制体</button>
+              <button>脚本</button>
+            </div>
+          </div>
+          <div class="template-grid" id="templateGrid"></div>
+        </section>
+
+        <div class="dock-overlay hidden" id="dockOverlay" aria-hidden="true">
+          <div class="dock-zone dock-zone-top" data-dock-zone="top"><span>上</span></div>
+          <div class="dock-zone dock-zone-right" data-dock-zone="right"><span>右</span></div>
+          <div class="dock-zone dock-zone-bottom" data-dock-zone="bottom"><span>下</span></div>
+          <div class="dock-zone dock-zone-left" data-dock-zone="left"><span>左</span></div>
+          <div class="dock-zone-center">
+            <span id="dockHint">停靠布局</span>
+          </div>
+        </div>
+      </main>
+
+      <footer class="statusbar">
+        <div><span class="stable-pill">稳定</span> 场景：<strong id="statusScene">岛屿_Alpha_01</strong> — 帧率：144</div>
+        <div>绘制调用：412 — 顶点：1.2M — 内存：4.2GB</div>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <dialog class="export-dialog" id="exportDialog">
+      <div class="dialog-head">
+        <h2>项目导出</h2>
+        <button class="ghost-btn icon-btn" id="closeDialogBtn" title="关闭">×</button>
+      </div>
+      <textarea id="exportText" spellcheck="false"></textarea>
+      <div class="dialog-actions">
+        <button class="ghost-btn" id="copyExportBtn">复制数据</button>
+        <button class="primary-btn" id="downloadExportBtn">下载</button>
+      </div>
+    </dialog>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
